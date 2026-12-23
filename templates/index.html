@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дашборд МФР — Реальное время</title>
+    <style>
+        /* Общие стили */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1a1a2e;
+            color: #ffffff;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            color: #00d4ff;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 40px;
+            font-size: 14px;
+        }
+
+        /* Статус подключения */
+        .status {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .status .dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .dot.online { background: #51cf66; }
+        .dot.offline { background: #ff6b6b; }
+
+        /* Карточки */
+        .cards {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            background: #16213e;
+            border-radius: 15px;
+            padding: 30px 40px;
+            text-align: center;
+            width: 220px;
+            border: 1px solid #0f3460;
+        }
+
+        .card .icon { font-size: 40px; margin-bottom: 10px; }
+        .card .label { font-size: 14px; color: #aaa; margin-bottom: 8px; }
+        .card .value { font-size: 36px; font-weight: bold; }
+        .card .unit { font-size: 14px; color: #888; margin-top: 5px; }
+
+        /* Цвета */
+        .temp { color: #ff6b6b; }
+        .flow { color: #51cf66; }
+        .pressure { color: #ffd43b; }
+
+        /* Время последнего обновления */
+        .update-time {
+            text-align: center;
+            color: #555;
+            margin-top: 30px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🏭 Мониторинг инженерных систем МФР</h1>
+    <p class="subtitle">Данные с датчиков в реальном времени</p>
+
+    <!-- Статус подключения -->
+    <div class="status">
+        <span class="dot online" id="statusDot"></span>
+        <span id="statusText">Подключено</span>
+    </div>
+
+    <!-- Карточки с параметрами -->
+    <div class="cards">
+        <div class="card">
+            <div class="icon">🌡️</div>
+            <div class="label">Температура</div>
+            <div class="value temp" id="temperature">--</div>
+            <div class="unit">°C</div>
+        </div>
+
+        <div class="card">
+            <div class="icon">💧</div>
+            <div class="label">Расход</div>
+            <div class="value flow" id="flow_rate">--</div>
+            <div class="unit">м³/ч</div>
+        </div>
+
+        <div class="card">
+            <div class="icon">⏲️</div>
+            <div class="label">Давление</div>
+            <div class="value pressure" id="pressure">--</div>
+            <div class="unit">атм</div>
+        </div>
+    </div>
+
+    <p class="update-time" id="updateTime">Ожидание данных...</p>
+
+    <!-- JavaScript для получения данных в реальном времени -->
+    <script>
+        // SSE — Server-Sent Events (сервер сам отправляет данные)
+        // Подключаемся к потоку данных от сервера
+        const source = new EventSource("/data");
+
+        // Когда пришли новые данные
+        source.onmessage = function(event) {
+            // Превращаем JSON строку обратно в объект
+            const data = JSON.parse(event.data);
+
+            // Обновляем значения на странице
+            document.getElementById("temperature").textContent = data.temperature;
+            document.getElementById("flow_rate").textContent = data.flow_rate;
+            document.getElementById("pressure").textContent = data.pressure;
+
+            // Показываем время обновления
+            const now = new Date().toLocaleTimeString();
+            document.getElementById("updateTime").textContent = "Обновлено: " + now;
+
+            // Включаем зелёный индикатор
+            document.getElementById("statusDot").className = "dot online";
+            document.getElementById("statusText").textContent = "Подключено";
+        };
+
+        // Если соединение потеряно
+        source.onerror = function() {
+            document.getElementById("statusDot").className = "dot offline";
+            document.getElementById("statusText").textContent = "Нет соединения";
+        };
+    </script>
+
+</body>
+</html>
